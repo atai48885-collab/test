@@ -1,0 +1,1323 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>费洛蒙法则：宿命男主匹配</title>
+    <script src="https://html2canvas.hertzen.com/dist/html2canvas.min.js"></script>
+    <style>
+        /* CSS 样式 - 保持美观和功能性，结果页背景逻辑在 JS 中强制设置 */
+        :root {
+            --color-bg: #FAF9F6;
+            --color-text: #1E202A;
+            --color-accent: #B89A7A;
+            --color-hover: #D4AF37;
+            --font-serif: "Georgia", "SimSun", serif;
+            --font-sans: "Helvetica Neue", "Arial", "PingFang SC", "Microsoft YaHei", sans-serif;
+            --color-light-bg: #FFFFFF;
+        }
+        
+       /* --- 结果页面样式：最终修正区域 (绝对定位黑色底层) --- */
+        #results-section {
+            width: 100%;
+            /* 关键修正：移除 min-height: 100vh; */
+            height: auto; 
+            
+            /* 背景图由 JS 动态设置 */
+            background-size: cover; 
+            background-position: center top; 
+            background-repeat: no-repeat; 
+            background-color: transparent; /* 确保能看到绝对定位的黑色底层 */
+            
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: flex-start; 
+            position: relative; /* 确保 ::before 绝对定位的基准 */
+            padding: 0; 
+            box-sizing: border-box;
+            
+            /* 移除 box-shadow，改用 ::before 元素作为黑色底层和渐变 */
+        }
+
+        /* 【新元素】: 绝对定位的纯黑色底层，保证 100% 覆盖 */
+        #results-section::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%; /* 撑满父容器 #results-section */
+            background-color: #000000;
+            z-index: 0; /* 必须在背景图和内容之下 */
+            
+            /* 底部平滑渐变效果 */
+            background-image: linear-gradient(
+                to top,
+                rgba(0, 0, 0, 1) 0%, /* 底部纯黑 */
+                rgba(0, 0, 0, 0.5) 15%,
+                rgba(0, 0, 0, 0) 40% /* 向上过渡到透明 */
+            );
+        }
+
+        /* 渐变衔接蒙版 (::after) - 用于文字清晰度和背景整体变暗 */
+        #results-section::after {
+            content: "";
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%; 
+            z-index: 1; /* 在背景图和 ::before 之上 */
+            /* 顶层透明到黑色的渐变，用于确保文字清晰 */
+            background-image: linear-gradient(
+                to bottom,
+                rgba(0, 0, 0, 0.1) 0%,
+                rgba(0, 0, 0, 0.3) 50%,
+                rgba(0, 0, 0, 0.7) 85%,
+                rgba(0, 0, 0, 1) 100%
+            );
+        }
+        }
+        }
+
+        /* 头部样式 */
+        .header {
+            max-width: 800px; 
+            margin: 0 auto; 
+            padding: 40px 20px 20px; 
+            text-align: center; 
+            width: 100%; 
+            box-sizing: border-box;
+        }
+        .header h1 {
+            font-family: var(--font-serif);
+            font-size: 3rem;
+            color: var(--color-accent);
+            letter-spacing: 5px;
+            margin-bottom: 5px;
+        }
+        .header h2 {
+            font-size: 1.1rem;
+            font-weight: 400;
+            margin-top: 0;
+            color: #555;
+        }
+        .line-divider {
+            width: 60px;
+            height: 3px;
+            background-color: var(--color-accent);
+            margin: 15px auto 25px;
+            border-radius: 2px;
+        }
+        .header p {
+            font-size: 0.95rem;
+            color: #444;
+            line-height: 1.8;
+        }
+
+        /* 测试容器 */
+        #test-container { 
+            max-width: 800px; 
+            margin: 0 auto; 
+            padding: 20px; 
+            width: 100%; 
+            box-sizing: border-box;
+            flex-grow: 1;
+        }
+
+        /* 选项卡片样式 */
+        .question-card {
+            background-color: var(--color-light-bg);
+            border-radius: 12px;
+            padding: 25px;
+            margin-bottom: 30px;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+            text-align: left;
+            border-top: 5px solid var(--color-accent);
+        }
+        .question-number {
+            font-size: 1.2rem;
+            color: var(--color-accent);
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+        .question-text {
+            font-size: 1.1rem;
+            color: var(--color-text);
+            margin-top: 0;
+            margin-bottom: 20px;
+            font-weight: 500;
+        }
+        .options-group {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+        
+        /* 单个选项样式 */
+        .option-label {
+            display: flex;
+            align-items: flex-start;
+            background-color: #F8F8F8;
+            padding: 15px;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: background-color 0.2s, box-shadow 0.2s;
+            border: 1px solid #eee;
+        }
+        .option-label:hover {
+            background-color: #f1f1f1;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+        }
+        .option-label input[type="radio"] {
+            display: none; 
+        }
+        
+        /* 自定义标记（A/B/C/D/E/F） */
+        .option-marker {
+            min-width: 20px;
+            height: 20px;
+            line-height: 20px;
+            text-align: center;
+            background-color: #ddd;
+            color: var(--color-text);
+            border-radius: 50%;
+            font-size: 0.8rem;
+            font-weight: bold;
+            margin-right: 15px;
+            transition: background-color 0.2s, color 0.2s;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+        }
+        /* 选项文字 */
+        .option-label span:last-child {
+            flex-grow: 1;
+            font-size: 1rem;
+            color: var(--color-text);
+        }
+
+        /* 选中状态 */
+        .option-label input[type="radio"]:checked + .option-marker {
+            background-color: var(--color-accent);
+            color: white;
+        }
+        .option-label input[type="radio"]:checked ~ span {
+            font-weight: 600; 
+        }
+        .option-label input[type="radio"]:checked {
+            border-color: var(--color-accent);
+            box-shadow: 0 0 0 2px var(--color-accent);
+        }
+
+        /* 导航按钮样式 */
+        .navigation-buttons {
+            display: flex;
+            justify-content: center;
+            gap: 20px;
+            padding: 20px 0 40px;
+        }
+        .navigation-buttons button {
+            padding: 12px 30px;
+            border: none;
+            border-radius: 25px;
+            cursor: pointer;
+            font-size: 1rem;
+            transition: background-color 0.2s, opacity 0.2s;
+            font-weight: 500;
+        }
+        #next-button {
+            background-color: var(--color-accent);
+            color: white;
+        }
+        #next-button:hover:not(:disabled) {
+            background-color: #a3856b;
+        }
+        #prev-button {
+            background-color: #e0e0e0;
+            color: #666;
+        }
+        #prev-button:disabled, #next-button:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        /* 媒体查询：适应移动端 */
+        @media (max-width: 768px) {
+            .header h1 { font-size: 2.2rem; letter-spacing: 3px; }
+            .header { padding: 30px 15px 15px; }
+            #test-container { padding: 15px; }
+            .question-card { padding: 20px; }
+            .option-label { padding: 12px; }
+            .option-marker { min-width: 18px; height: 18px; line-height: 18px; font-size: 0.75rem; margin-right: 10px; }
+            .option-label span:last-child { font-size: 0.95rem; }
+            .navigation-buttons button { padding: 10px 25px; font-size: 0.95rem; }
+        }
+
+       /* --- 结果页面样式：最终修正区域 (绝对定位黑色底层) --- */
+        #results-section {
+            width: 100%;
+            /* 关键修正：移除 min-height: 100vh; */
+            height: auto; 
+            
+            /* 背景图由 JS 动态设置 */
+            background-size: cover; 
+            background-position: center top; 
+            background-repeat: no-repeat; 
+            background-color: transparent; /* 确保能看到绝对定位的黑色底层 */
+            
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: flex-start; 
+            position: relative; /* 确保 ::before 绝对定位的基准 */
+            padding: 0; 
+            box-sizing: border-box;
+            
+            /* 移除 box-shadow，改用 ::before 元素作为黑色底层和渐变 */
+        }
+
+        /* 【新元素】: 绝对定位的纯黑色底层，保证 100% 覆盖 */
+        #results-section::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%; /* 撑满父容器 #results-section */
+            background-color: #000000;
+            z-index: 0; /* 必须在背景图和内容之下 */
+            
+            /* 底部平滑渐变效果 */
+            background-image: linear-gradient(
+                to top,
+                rgba(0, 0, 0, 1) 0%, /* 底部纯黑 */
+                rgba(0, 0, 0, 0.5) 15%,
+                rgba(0, 0, 0, 0) 40% /* 向上过渡到透明 */
+            );
+        }
+
+        /* 渐变衔接蒙版 (::after) - 用于文字清晰度和背景整体变暗 */
+        #results-section::after {
+            content: "";
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%; 
+            z-index: 1; /* 在背景图和 ::before 之上 */
+            /* 顶层透明到黑色的渐变，用于确保文字清晰 */
+            background-image: linear-gradient(
+                to bottom,
+                rgba(0, 0, 0, 0.1) 0%,
+                rgba(0, 0, 0, 0.3) 50%,
+                rgba(0, 0, 0, 0.7) 85%,
+                rgba(0, 0, 0, 1) 100%
+            );
+        }
+            content: "";
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%; 
+            z-index: 1;
+            /* 保持原有的顶层渐变，防止文字被图片颜色干扰，并配合底部的 box-shadow */
+            background-image: linear-gradient(
+                to bottom,
+                rgba(0, 0, 0, 0.1) 0%,
+                rgba(0, 0, 0, 0.3) 50%,
+                rgba(0, 0, 0, 0.7) 85%,
+                rgba(0, 0, 0, 1) 100%
+            );
+        }
+        
+        /* 截图专用的模式 */
+        .screenshot-mode {
+            min-height: 800px !important; 
+            height: auto !important;
+            padding-bottom: 50px !important; 
+        }
+
+        /* 结果内容容器 */
+        #results-section .result-content-wrapper {
+            position: relative;
+            z-index: 2; 
+            max-width: 600px; 
+            width: 90%; 
+            padding: 30px; 
+            padding-top: 80px; 
+            
+            background-color: rgba(0, 0, 0, 0.55); 
+            border-radius: 10px;
+            box-shadow: 0 8px 30px rgba(0, 0, 0, 0.5); 
+            text-align: left;
+            color: white; 
+            margin: 30px 0 50px 0; 
+        }
+        .result-title {
+            font-size: 1.6rem;
+            color: #FFD700; 
+            text-shadow: 0 0 5px rgba(255, 255, 0, 0.5);
+            margin-bottom: 20px;
+        }
+        #result-content h3 {
+            color: #FFC0CB; 
+            font-size: 1.1rem;
+            margin-top: 15px;
+            margin-bottom: 5px;
+        }
+        #result-content p {
+            font-size: 0.95rem;
+            margin-bottom: 15px;
+            color: #e0e0e0;
+        }
+        .scent-type, .perfume-recommendation {
+            color: #FFEFD5; 
+            font-weight: bold;
+        }
+
+        .result-buttons {
+            display: flex;
+            justify-content: center;
+            gap: 20px;
+            margin-top: 30px;
+        }
+        .result-buttons button {
+            padding: 12px 25px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 1rem;
+            font-weight: bold;
+            transition: background-color 0.2s;
+        }
+        #restart-test {
+            background-color: #FFD700;
+            color: #1E202A;
+        }
+        #save-image {
+            background-color: #4CAF50;
+            color: white;
+        }
+
+        /* 隐藏元素 */
+        .hidden { display: none !important; }
+
+        @media (max-width: 600px) {
+            #results-section .result-content-wrapper {
+                padding: 25px 20px;
+                padding-top: 60px; 
+            }
+            .result-title { font-size: 1.4rem; }
+            .result-buttons {
+                flex-direction: column; 
+                gap: 10px; 
+            }
+            .result-buttons button {
+                width: 100%;
+            }
+        }
+    </style>
+</head>
+<body>
+    <header class="header">
+        <h1>费洛蒙法则</h1>
+        <h2>宿命男主匹配 </h2>
+        <div class="line-divider"></div>
+        <p>解锁你的专属心动香调，探索它将吸引哪一位拥有极致人设的男主。</p>
+    </header>
+
+    <main id="test-container">
+        <div id="steps-wrapper">
+            <section class="question-step" data-step="1" id="q-step-1">
+                <div class="question-card">
+                    <p class="question-number">Q1.</p>
+                    <h3 class="question-text">如果他是你的男友，你最希望他给你哪种感觉？</h3>
+                    <div class="options-group">
+                        <label class="option-label"><input type="radio" name="q1" value="LZY"><span class="option-marker">A</span><span>压倒性的安全感，能让你在事业和生活上得到指引。</span></label>
+                        <label class="option-label"><input type="radio" name="q1" value="XM"><span class="option-marker">B</span><span>理性和感性的极致拉扯，充满探索不尽的未知之美。</span></label>
+                        <label class="option-label"><input type="radio" name="q1" value="BQ"><span class="option-marker">C</span><span>随时随地的守护，像风一样不可捉摸却始终在你身边。</span></label>
+                        <label class="option-label"><input type="radio" name="q1" value="ZQL"><span class="option-marker">D</span><span>阳光般的治愈力，能让你放下疲惫，享受纯真的快乐。</span></label>
+                        <label class="option-label"><input type="radio" name="q1" value="NONE"><span class="option-marker">E</span><span>以上都不想选。</span></label>
+                    </div>
+                </div>
+            </section>
+            <section class="question-step" data-step="2" id="q-step-2">
+                <div class="question-card">
+                    <p class="question-number">Q2.</p>
+                    <h3 class="question-text">哪种瞬间最能让你心动到无法呼吸？</h3>
+                    <div class="options-group">
+                        <label class="option-label"><input type="radio" name="q2" value="LX"><span class="option-marker">A</span><span>他用叛逆又别扭的方式表达关心，看似毒舌却暗中护你周全。</span></label>
+                        <label class="option-label"><input type="radio" name="q2" value="XMX"><span class="option-marker">B</span><span>他眼中流露出强烈的偏执和占有欲，但很快又用温柔掩盖。</span></label>
+                        <label class="option-label"><input type="radio" name="q2" value="XY"><span class="option-marker">C</span><span>他在赛场上行事果决利落，私下却只对你展现细致的温柔。</span></label>
+                        <label class="option-label"><input type="radio" name="q2" value="LC"><span class="option-marker">D</span><span>他温柔的表象下藏着深沉的心思，让你情不自禁地依赖他。</span></label>
+                        <label class="option-label"><input type="radio" name="q2" value="NONE"><span class="option-marker">E</span><span>以上都不想选。</span></label>
+                    </div>
+                </div>
+            </section>
+
+            <section class="question-step" data-step="3" id="q-step-3">
+                <div class="question-card">
+                    <p class="question-number">Q3.</p>
+                    <h3 class="question-text">当你遇到巨大的工作或生活难题时，你希望他如何帮助你？</h3>
+                    <div class="options-group">
+                        <label class="option-label"><input type="radio" name="q3" value="QSL"><span class="option-marker">A</span><span>用清贵倨傲的气场，提供高标准的建议和专业的修改意见。</span></label>
+                        <label class="option-label"><input type="radio" name="q3" value="CZS"><span class="option-marker">B</span><span>自称“完美未婚夫”并自信满满地接手，用极致追求完成任务。</span></label>
+                        <label class="option-label"><input type="radio" name="q3" value="ZR"><span class="option-marker">C</span><span>用冷静理性的逻辑思维，整理思路并给出无懈可击的法律方案。</span></label>
+                        <label class="option-label"><input type="radio" name="q3" value="LJH"><span class="option-marker">D</span><span>用热情开朗的态度拉近距离，用天才的果断干练解决问题。</span></label>
+                        <label class="option-label"><input type="radio" name="q3" value="NONE"><span class="option-marker">E</span><span>以上都不想选。</span></label>
+                    </div>
+                </div>
+            </section>
+
+            <section class="question-step" data-step="4" id="q-step-4">
+                <div class="question-card">
+                    <p class="question-number">Q4.</p>
+                    <h3 class="question-text">以下哪种气质最能击中你，让你想要靠近？</h3>
+                    <div class="options-group">
+                        <label class="option-label"><input type="radio" name="q4" value="MY"><span class="option-marker">A</span><span>优雅神秘，洞察力惊人，总能用温和话语安抚人心。</span></label>
+                        <label class="option-label"><input type="radio" name="q4" value="XYAN"><span class="option-marker">B</span><span>阳光开朗，像小太阳一样温暖，内心藏着深刻的温柔。</span></label>
+                        <label class="option-label"><input type="radio" name="q4" value="YX"><span class="option-marker">C</span><span>冷漠淡然，自带疏离的神性，但眼神里有对你的依赖。</span></label>
+                        <label class="option-label"><input type="radio" name="q4" value="AS"><span class="option-marker">D</span><span>傲娇“小刺猬”，看似强势，内心却极度缺乏安全感。</span></label>
+                        <label class="option-label"><input type="radio" name="q4" value="NONE"><span class="option-marker">E</span><span>以上都不想选。</span></label>
+                    </div>
+                </div>
+            </section>
+
+            <section class="question-step" data-step="5" id="q-step-5">
+                <div class="question-card">
+                    <p class="question-number">Q5.</p>
+                    <h3 class="question-text">你最理想的相处状态是？</h3>
+                    <div class="options-group">
+                        <label class="option-label"><input type="radio" name="q5" value="SL(FAT)"><span class="option-marker">A</span><span>理性陪伴，在沉默中互相理解，共同为更远大的目标努力。</span></label>
+                        <label class="option-label"><input type="radio" name="q5" value="RX"><span class="option-marker">B</span><span>卸下伪装，你包容他深处的孤独，他为你展示最真实的脆弱与幽默。</span></label>
+                        <label class="option-label"><input type="radio" name="q5" value="LC(FAT)"><span class="option-marker">C</span><span>情绪共鸣，你掌握影响他情绪的钥匙，感受被极致偏爱与执念的爱。</span></label>
+                        <label class="option-label"><input type="radio" name="q5" value="SXH"><span class="option-marker">D</span><span>反差日常，他用冷酷外表下的孩子气逗你开心，享受独属于两人的亲密游戏。</span></label>
+                        <label class="option-label"><input type="radio" name="q5" value="QSL"><span class="option-marker">E</span><span>灵魂知己，你欣赏他清贵的气场和原则，他只对你展露放松与温柔。</span></label>
+                        <label class="option-label"><input type="radio" name="q5" value="NONE"><span class="option-marker">F</span><span>以上都不是。</span></label>
+                    </div>
+                </div>
+            </section>
+
+            <section class="question-step" data-step="6" id="q-step-6">
+                <div class="question-card">
+                    <p class="question-number">Q6.</p>
+                    <h3 class="question-text">以下哪种特质最能让你感到兴奋和好奇？</h3>
+                    <div class="options-group">
+                        <label class="option-label"><input type="radio" name="q6" value="QY"><span class="option-marker">A</span><span>他自信热情，对艺术和创作充满无限活力，聊起热爱的事物滔滔不绝。</span></label>
+                        <label class="option-label"><input type="radio" name="q6" value="LS"><span class="option-marker">B</span><span>他外表冷峻，不擅长言语表达，却能通过细致的陪伴和行动力传递深刻的爱。</span></label>
+                        <label class="option-label"><input type="radio" name="q6" value="QC"><span class="option-marker">C</span><span>他神秘莫测，追求科技的极限与力量，眼神中藏着复杂又深沉的秘密。</span></label>
+                        <label class="option-label"><input type="radio" name="q6" value="XIZ"><span class="option-marker">D</span><span>他坚毅果敢，在任务中展现出色的领导力，但私下对你有绝对的服从和信任。</span></label>
+                        <label class="option-label"><input type="radio" name="q6" value="LX"><span class="option-marker">E</span><span>他桀骜不驯，用叛逆的外壳伪装内心，只在你面前展现孩子气的脆弱。</span></label>
+                        <label class="option-label"><input type="radio" name="q6" value="NONE"><span class="option-marker">F</span><span>以上都不是。</span></label>
+                    </div>
+                </div>
+            </section>
+
+            <section class="question-step" data-step="7" id="q-step-7">
+                <div class="question-card">
+                    <p class="question-number">Q7.</p>
+                    <h3 class="question-text">当你遇到你的世界崩塌时，你会选择信任和依赖哪种人？</h3>
+                    <div class="options-group">
+                        <label class="option-label"><input type="radio" name="q7" value="YY"><span class="option-marker">A</span><span>细腻稳重，情绪高度稳定，能以专业和沉着为你重建安全感的医生。</span></label>
+                        <label class="option-label"><input type="radio" name="q7" value="GSY"><span class="option-marker">B</span><span>冷若冰山，他用强大的力量为你筑起屏障，只在你面前卸下所有防备。</span></label>
+                        <label class="option-label"><input type="radio" name="q7" value="BY"><span class="option-marker">C</span><span>阳光忠犬，武力值高却毫无戾气，能用纯粹的爱与陪伴治愈你的创伤。</span></label>
+                        <label class="option-label"><input type="radio" name="q7" value="XXY"><span class="option-marker">D</span><span>优雅傲娇，口嫌体正直，看似高冷却在关键时刻为你哭泣和不顾一切。</span></label>
+                        <label class="option-label"><input type="radio" name="q7" value="ZR"><span class="option-marker">E</span><span>理性清醒，能用逻辑思维帮你整理崩溃的思绪，找到解决问题的关键。</span></label>
+                        <label class="option-label"><input type="radio" name="q7" value="NONE"><span class="option-marker">F</span><span>以上都不是。</span></label>
+                    </div>
+                </div>
+            </section>
+
+            <section class="question-step" data-step="8" id="q-step-8">
+                <div class="question-card">
+                    <p class="question-number">Q8.</p>
+                    <h3 class="question-text">你希望你的专属费洛蒙是哪种核心香调？</h3>
+                    <div class="options-group">
+                        <label class="option-label"><input type="radio" name="q8" value="LZY"><span class="option-marker">A</span><span>沉静厚重，带着皮革与历史感，疏离且永恒的**古典木质**。</span></label>
+                        <label class="option-label"><input type="radio" name="q8" value="XM"><span class="option-marker">B</span><span>馥郁复杂，混合了焚香与辛辣，充满了魅惑的**神秘东方调**。</span></label>
+                        <label class="option-label"><input type="radio" name="q8" value="BQ"><span class="option-marker">C</span><span>清新干净，像风和白茶，不带攻击性却充满**自由水生调**。</span></label>
+                        <label class="option-label"><input type="radio" name="q8" value="ZQL"><span class="option-marker">D</span><span>温暖甜美，像焦糖和果香，充满**治愈美食调**和依赖感。</span></label>
+                        <label class="option-label"><input type="radio" name="q8" value="LC"><span class="option-marker">E</span><span>醇厚内敛，像黑茶与檀香，**深沉内敛**，让人情不自禁地沉溺。</span></label>
+                        <label class="option-label"><input type="radio" name="q8" value="NONE"><span class="option-marker">F</span><span>以上都不是。</span></label>
+                    </div>
+                </div>
+            </section>
+
+            <section class="question-step" data-step="9" id="q-step-9">
+                <div class="question-card">
+                    <p class="question-number">Q9.</p>
+                    <h3 class="question-text">当你被误解或遭遇不公时，你希望他如何为你解决冲突？</h3>
+                    <div class="options-group">
+                        <label class="option-label"><input type="radio" name="q9" value="LZY"><span class="option-marker">A</span><span>保持绝对的理智和权威，用毋庸置疑的地位和专业的手段直接碾压对方。</span></label>
+                        <label class="option-label"><input type="radio" name="q9" value="XY"><span class="option-marker">B</span><span>亲自出面，用绝对的武力或气场，霸气地宣布你属于他，无需多言。</span></label>
+                        <label class="option-label"><input type="radio" name="q9" value="ZR"><span class="option-marker">C</span><span>运用缜密的逻辑和清晰的法律/道德框架，让你站在无懈可击的制高点。</span></label>
+                        <label class="option-label"><input type="radio" name="q9" value="YY"><span class="option-marker">D</span><span>保持温和的表象，私下迅速查明真相，用最细腻、最不会伤害你的方式平息事态。</span></label>
+                        <label class="option-label"><input type="radio" name="q9" value="RX"><span class="option-marker">E</span><span>表面上嬉笑怒骂，实则用自嘲或别扭的方式引导注意力，悄悄为你铺好后路。</span></label>
+                        <label class="option-label"><input type="radio" name="q9" value="NONE"><span class="option-marker">F</span><span>以上都不是。</span></label>
+                    </div>
+                </div>
+            </section>
+
+            <section class="question-step" data-step="10" id="q-step-10">
+                <div class="question-card">
+                    <p class="question-number">Q10.</p>
+                    <h3 class="question-text">你最欣赏他在工作或生活中展现的哪种核心角色？</h3>
+                    <div class="options-group">
+                        <label class="option-label"><input type="radio" name="q10" value="LC"><span class="option-marker">A</span><span>运筹帷幄的决策者，掌控全局，为你提供最奢侈的保护伞。</span></label>
+                        <label class="option-label"><input type="radio" name="q10" value="LJH"><span class="option-marker">B</span><span>自由不羁的创造者，他的热情与艺术天赋，让你的生活充满色彩。</span></label>
+                        <label class="option-label"><input type="radio" name="q10" value="XYAN"><span class="option-marker">C</span><span>忠诚可靠的陪伴者，永远在你身边，为你解决一切琐碎的日常问题。</span></label>
+                        <label class="option-label"><input type="radio" name="q10" value="YX"><span class="option-marker">D</span><span>知识渊博的引路者，他带着疏离的神性，引领你探索更深层的世界奥秘。</span></label>
+                        <label class="option-label"><input type="radio" name="q10" value="SL(FAT)"><span class="option-marker">E</span><span>沉默坚定的行动者，他用行动而非语言，为你达成所有目标。</span></label>
+                        <label class="option-label"><input type="radio" name="q10" value="NONE"><span class="option-marker">F</span><span>以上都不是。</span></label>
+                    </div>
+                </div>
+            </section>
+
+            <section class="question-step" data-step="11" id="q-step-11">
+                <div class="question-card">
+                    <p class="question-number">Q11.</p>
+                    <h3 class="question-text">在他静止不动时，哪种画面能最深地击中你的心？</h3>
+                    <div class="options-group">
+                        <label class="option-label"><input type="radio" name="q11" value="XM"><span class="option-marker">A</span><span>他低头阅读或思考，镜片后眼神深沉，带着一丝**禁欲的压抑感**。</span></label>
+                        <label class="option-label"><input type="radio" name="q11" value="BQ"><span class="option-marker">B</span><span>他身着制服或战斗服，目光坚毅地望向远方，全身散发着**力量与使命感**。</span></label>
+                        <label class="option-label"><input type="radio" name="q11" value="MY"><span class="option-marker">C</span><span>他姿态优雅，带着完美的微笑倾听，那份**温和下的疏离**让你渴望靠近。</span></label>
+                        <label class="option-label"><input type="radio" name="q11" value="ZQL"><span class="option-marker">D</span><span>他安静地玩着游戏或吃着甜点，像个孩子，展现出与他身份不符的**纯真反差**。</span></label>
+                        <label class="option-label"><input type="radio" name="q11" value="GSY"><span class="option-marker">E</span><span>他专注工作，侧脸清冷，仿佛与世隔绝，却为你留着**一丝温暖的痕迹**。</span></label>
+                        <label class="option-label"><input type="radio" name="q11" value="NONE"><span class="option-marker">F</span><span>以上都不是。</span></label>
+                    </div>
+                </div>
+            </section>
+
+            <section class="question-step" data-step="12" id="q-step-12">
+                <div class="question-card">
+                    <p class="question-number">Q12.</p>
+                    <h3 class="question-text">你期待收到哪种最打动你的浪漫礼物？</h3>
+                    <div class="options-group">
+                        <label class="option-label"><input type="radio" name="q12" value="LZY"><span class="option-marker">A</span><span>一份能让你事业飞升的顶级资源，或一份价值连城的、能被珍藏的艺术品。</span></label>
+                        <label class="option-label"><input type="radio" name="q12" value="RX"><span class="option-marker">B</span><span>一场精心策划的、能让你卸下所有伪装，只属于彼此的治愈旅行。</span></label>
+                        <label class="option-label"><input type="radio" name="q12" value="BY"><span class="option-marker">C</span><span>他亲手为你做的小手工（草编兔/定制甜点），虽然不完美但饱含心意。</span></label>
+                        <label class="option-label"><input type="radio" name="q12" value="XY"><span class="option-marker">D</span><span>一次惊心动魄的冒险体验，在肾上腺素飙升中确认彼此的绝对信任。</span></label>
+                        <label class="option-label"><input type="radio" name="q12" value="AS"><span class="option-marker">E</span><span>一本被他标注了心路历程的日记，让你了解他**克制下最深沉的付出**。</span></label>
+                        <label class="option-label"><input type="radio" name="q12" value="NONE"><span class="option-marker">F</span><span>以上都不是。</span></label>
+                    </div>
+                </div>
+            </section>
+
+
+            <section class="question-step" data-step="13" id="q-step-13">
+                <div class="question-card">
+                    <p class="question-number">Q13. </p>
+                    <h3 class="question-text">如果你可以选择，你更希望你的命定男主来自哪个游戏世界？</h3>
+                    <div class="options-group">
+                        <label class="option-label"><input type="radio" name="q13" value="MLAP"><span class="option-marker">A</span><span>**恋与制作人：** 霸总、特警、巨星，现代都市职场与超能力。</span></label>
+                        <label class="option-label"><input type="radio" name="q13" value="LNL"><span class="option-marker">B</span><span>**光与夜之恋：** 总裁、赛车手、设计师，多重世界与命运交织。</span></label>
+                        <label class="option-label"><input type="radio" name="q13" value="TOT"><span class="option-marker">C</span><span>**未定事件簿：** 律师、医生、画家，侦探推理与甜蜜日常。</span></label>
+                        <label class="option-label"><input type="radio" name="q13" value="FAT"><span class="option-marker">D</span><span>**时空中的绘旅人：** 导师、画家、皇子，多重时空穿梭与救赎。</span></label>
+                        <label class="option-label"><input type="radio" name="q13" value="LDL"><span class="option-marker">E</span><span>**恋与深空：** 医生、艺术家、执舰官，未来科幻与进化异能。</span></label>
+                        <label class="option-label"><input type="radio" name="q13" value="BTW"><span class="option-marker">F</span><span>**世界之外：** 医生、冰山、忠犬，无限流与悬疑多维宇宙。</span></label>
+                    </div>
+                </div>
+            </section>
+        </div>
+
+        <div class="navigation-buttons">
+            <button id="prev-button" disabled>返回上一题</button>
+            <button id="next-button">下一题</button>
+        </div>
+    </main>
+
+    <section id="results-section" class="hidden">
+        <div class="result-content-wrapper">
+            <h2 class="result-title">✨ 恭喜你！你的命定对象是：<span id="result-type"></span></h2>
+            <div class="line-divider"></div>
+            <div id="result-content">
+                </div>
+            <div class="result-buttons">
+                <button id="restart-test">重新测试</button>
+                <button id="save-image">保存结果为图片</button>
+            </div>
+        </div>
+    </section>
+
+<script>
+    const totalQuestions = 13;
+    let currentStep = 1;
+    const testContainer = document.getElementById('test-container');
+    const resultsSection = document.getElementById('results-section');
+    const prevButton = document.getElementById('prev-button');
+    const nextButton = document.getElementById('next-button');
+    const restartButton = document.getElementById('restart-test');
+    const saveImageButton = document.getElementById('save-image');
+    const resultTypeSpan = document.getElementById('result-type');
+    const resultContentDiv = document.getElementById('result-content');
+    const header = document.querySelector('.header');
+
+    // 核心数据模型：图片路径修正为 28 位男主简称.jpg (内容保持您的最新版本)
+    const reports = {
+        // --- MLAP 恋与制作人 ---
+        'LZY': {
+            title: '李泽言 (恋与制作人)',
+            game: 'MLAP',
+            scent: '疏离皮革木质调',
+            type: '【外冷内热】的霸总与指引者',
+            imageUrl: 'LZY.jpg',
+            analysis: '你匹配到的是**沉稳可靠的霸道总裁**。你欣赏他的果断和内心的温柔。你的费洛蒙是**清冷克制**的皮革与雪松，能安抚他所有的焦虑。',
+            perfume: {
+                name: 'Maison Margiela：爵士酒馆（Jazz Club）',
+                notes: '香调：皮革木质调 / 气味：朗姆酒、烟草、皮革',
+                description: '描述：温暖的朗姆酒和烟草皮革，营造出克制、沉稳且复古的氛围。'
+            },
+            recommendationReason: '【推荐简述】: 爵士酒馆的皮革与烟草香调，完美契合李泽言外冷内热、沉稳可靠的霸总形象，象征着你的清冷克制费洛蒙能安抚他所有的焦虑。'
+        },
+        'XM': {
+            title: '许墨 (恋与制作人)',
+            game: 'MLAP',
+            scent: '禁忌馥郁东方调',
+            type: '【神秘诱惑】的学者与探秘者',
+            imageUrl: 'XM.jpg',
+            analysis: '你匹配到的是**神秘深沉的儒雅学者**。你被他温文尔雅下的未知探索欲所吸引。你的费洛蒙是**浓郁复杂**的琥珀与焚香，是**勾引他沉沦的毒药**。',
+            perfume: {
+                name: 'Tom Ford：午夜兰花（Black Orchid）',
+                notes: '香调：东方调 / 气味：松露、依兰、焚香',
+                description: '描述：浓郁禁忌的东方花香调，带给对方极致的魅惑与深沉的未知感。'
+            },
+            recommendationReason: '【推荐简述】: 午夜兰花的禁忌浓郁，与许墨神秘深沉的学者气质相呼应，象征着你的浓郁复杂费洛蒙是他沉沦的毒药。'
+        },
+        'BQ': {
+            title: '白起 (恋与制作人)',
+            game: 'MLAP',
+            scent: '清新透明柑橘调',
+            type: '【直爽纯粹】的守护者与正义特警',
+            imageUrl: 'BQ.jpg',
+            analysis: '你匹配到的是**直爽纯粹的守护特警**。你追求直接纯粹的爱。你的费洛蒙是**干净透明**的柑橘与白茶，像风一样清澈，是**他最纯粹的安心**。',
+            perfume: {
+                name: 'Acqua di Parma：克罗尼亚（Colonia）',
+                notes: '香调：柑橘调 / 气味：柠檬、迷迭香、琥珀',
+                description: '描述：纯粹、干净、明亮，像阳光下的风一样清澈且不带攻击性。'
+            },
+            recommendationReason: '【推荐简述】: 克罗尼亚的清新透明，完美诠释白起直爽纯粹的守护者形象，象征着你的干净透明费洛蒙是他最纯粹的安心。'
+        },
+        'ZQL': {
+            title: '周棋洛 (恋与制作人)',
+            game: 'MLAP',
+            scent: '软糯治愈美食调',
+            type: '【阳光治愈】的巨星与能量源泉',
+            imageUrl: 'ZQL.jpg',
+            analysis: '你匹配到的是**阳光开朗的治愈巨星**。你向往童话般纯真的爱。你的费洛蒙是**温暖甜美**的香草与焦糖，是**他疲惫时唯一的慰藉**。',
+            perfume: {
+                name: 'Byredo：巴勒德福（Bal d\'Afrique）',
+                notes: '香调：美食调 / 气味：焦糖、香根草、茉莉',
+                description: '描述：温暖甜美中带着异域风情，充满治愈力与依赖感。'
+            },
+            recommendationReason: '【推荐简述】: 巴勒德福的温暖治愈美食调，对应周棋洛阳光开朗的巨星人设，象征着你的甜美费洛蒙是他疲惫时唯一的慰藉。'
+        },
+        'LX': {
+            title: '凌肖 (恋与制作人)',
+            game: 'MLAP',
+            scent: '摇滚叛逆辛辣调',
+            type: '【桀骜不羁】的叛逆少年',
+            imageUrl: 'LX.jpg',
+            analysis: '你匹配到的是**张扬不羁的摇滚少年**。你欣赏他的原则和别扭的温柔。你的费洛蒙是**热烈、充满叛逆活力**的辛辣与烟草，**点燃他桀骜不驯的灵魂**。',
+            perfume: {
+                name: 'Dior：旷野男士（Sauvage）',
+                notes: '香调：辛辣馥奇调 / 气味：胡椒、烟草、降龙涎香醚',
+                description: '描述：摇滚叛逆，桀骜不驯，热烈中带着辛辣，是打破平静的能量。'
+            },
+            recommendationReason: '【推荐简述】: 旷野男士的桀骜辛辣，完美捕捉凌肖叛逆少年的灵魂，象征着你的热烈叛逆费洛蒙能点燃他所有的不羁。'
+        },
+
+        // --- LNL 光与夜之恋 ---
+        'XMX': {
+            title: '夏鸣星 (光与夜之恋)',
+            game: 'LNL',
+            scent: '偏执细腻暖木调',
+            type: '【偏执占有】的魔术师与伴侣',
+            imageUrl: 'XMX.jpg',
+            analysis: '你匹配到的是**偏执温柔的魔术师**。你渴望他细腻敏感的偏爱。你的费洛蒙是**温暖柔和**的白麝香，能在他占有欲爆发时带来**安抚和归宿**。',
+            perfume: {
+                name: 'Jo Malone London：白苔与雪花莲（Wood Sage & Sea Salt）',
+                notes: '香调：木质花香调 / 气味：白苔、雪花莲、白麝香',
+                description: '描述：柔和且温暖，充满细腻敏感的偏爱，能在他占有欲爆发时带来安抚。'
+            },
+            recommendationReason: '【推荐简述】: 白苔与雪花莲的柔和暖调，契合夏鸣星偏执温柔的人设，象征着你的温暖柔和费洛蒙能在他占有欲爆发时带来安抚和归宿。'
+        },
+        'XY': {
+            title: '萧逸 (光与夜之恋)',
+            game: 'LNL',
+            scent: '清冷疏离皮革木质调',
+            type: '【桀骜不驯】的赛车手与依靠',
+            imageUrl: 'XY.jpg',
+            analysis: '你匹配到的是**清冷疏离的赛车手**。你欣赏他在赛场上行事果决。你的费洛蒙是**干燥、带着清冷气质**的皮革与檀香，是**他唯一渴望靠近的温度**。',
+            perfume: {
+                name: 'Le Labo：檀香 33（Santal 33）',
+                notes: '香调：木质东方调 / 气味：檀香、皮革、紫罗兰',
+                description: '描述：干燥、清冷、疏离，散发着极致的清贵和理性，但深处藏着温柔。'
+            },
+            recommendationReason: '【推荐简述】: 檀香33的清冷皮革，对应萧逸赛场上的果决和私下的温柔，象征着你的清冷费洛蒙是他唯一渴望靠近的温度。'
+        },
+        'LC': {
+            title: '路辰 (光与夜之恋)',
+            game: 'LNL',
+            scent: '温和执念果香调',
+            type: '【极致偏爱】的温文尔雅学者',
+            imageUrl: 'LC.jpg',
+            analysis: '你匹配到的是**温和治愈下的偏执者**。你享受被他极致的爱所掌控。你的费洛蒙是**如春风般治愈**的柔和果香，**是他所有选择的决定性因素**。',
+            perfume: {
+                name: 'Diptyque：无花果（Philosykos）',
+                notes: '香调：果香调 / 气味：无花果叶、无花果、白雪松',
+                description: '描述：温和治愈下的极致偏爱，如春风般柔和，带着沉溺的执念。'
+            },
+            recommendationReason: '【推荐简述】: 无花果的柔和果香，诠释路辰温和外表下的执念与爱，象征着你的治愈果香费洛蒙是他所有选择的决定性因素。'
+        },
+        'ZJ': {
+            title: '查理苏 (光与夜之恋)',
+            game: 'LNL',
+            scent: '沉郁掌控木质调',
+            type: '【自信掌控】的完美未婚夫',
+            imageUrl: 'ZJ.jpg',
+            analysis: '你匹配到的是**自信掌控的完美未婚夫**。你欣赏他的绝对自信和行动力。你的费洛蒙是**沉郁而深邃**的乌木与花椒，是**他唯一能展示真实的脆弱空间**。',
+            perfume: {
+                name: 'Tom Ford：乌木沉香（Oud Wood）',
+                notes: '香调：沉郁木质调 / 气味：乌木、花椒、檀香',
+                description: '描述：沉郁而深邃，充满不可动摇的掌控感和强烈的保护欲。'
+            },
+            recommendationReason: '【推荐简述】: 乌木沉香的沉郁掌控，完美契合查理苏的完美未婚夫形象，象征着你的沉郁费洛蒙是他唯一能展示真实的脆弱空间。'
+        },
+        'LS': {
+            title: '陆沉 (光与夜之恋)',
+            game: 'LNL',
+            scent: '冷峻深情东方辛辣调',
+            type: '【冷静沉着】的商界精英',
+            imageUrl: 'LS.jpg',
+            analysis: '你匹配到的是**冷静沉着的商界精英**。你渴望他外表冷峻下隐藏的深情。你的费洛蒙是**冷峻中带着暖意**的东方辛辣调，是**他冷峻表象下唯一的温暖依恋**。',
+            perfume: {
+                name: 'Byredo：黑色藏红花（Black Saffron）',
+                notes: '香调：东方辛辣调 / 气味：藏红花、皮革、覆盆子',
+                description: '描述：表面冷峻，实则深情且行动力强，通过细致的陪伴传递深刻的爱。'
+            },
+            recommendationReason: '【推荐简述】: 黑色藏红花的东方辛辣，对应陆沉外表下的深情与行动力，象征着你的辛辣费洛蒙是他冷峻表象下唯一的温暖依恋。'
+        },
+
+        // --- TOT 未定事件簿 ---
+        'QSL': {
+            title: '齐司礼 (未定事件簿)',
+            game: 'TOT',
+            scent: '清贵疏离焚香白花调',
+            type: '【清贵倨傲】的非人类导师',
+            imageUrl: 'QSL.jpg',
+            analysis: '你匹配到的是**清贵倨傲的非人类导师**。你欣赏他清冷的气场和原则。你的费洛蒙是**疏离且永恒**的焚香白花，是**他清冷气场下唯一的放松与温柔**。',
+            perfume: {
+                name: 'Serge Lutens：孤儿怨（L’Orpheline）',
+                notes: '香调：焚香白花调 / 气味：焚香、白花、麝香',
+                description: '描述：清贵、倨傲、疏离，自带不染尘埃的神性，但眼神里有对你的依赖。'
+            },
+            recommendationReason: '【推荐简述】: 孤儿怨的疏离清贵，完美契合齐司礼的导师形象，象征着你的清贵费洛蒙是他清冷气场下唯一的放松与温柔。'
+        },
+        'CZS': {
+            title: '查理苏 (未定事件簿)',
+            game: 'TOT',
+            scent: '热情掌控东方花香调',
+            type: '【极致追求】的心理医生',
+            imageUrl: 'CZS.jpg',
+            analysis: '你匹配到的是**热情掌控的心理医生**。你欣赏他的绝对自信和极致追求。你的费洛蒙是**馥郁且充满掌控感**的东方花香，是**他唯一能展示真实的脆弱空间**。',
+            perfume: {
+                name: 'Kilian：黑色幽兰（Black Phantom）',
+                notes: '香调：东方花香调 / 气味：乌木、玫瑰、广藿香',
+                description: '描述：极致追求与完美的象征，热情中带着极致的掌控欲和自信。'
+            },
+            recommendationReason: '【推荐简述】: 黑色幽兰的极致掌控，对应查理苏的极致追求形象，象征着你的热情费洛蒙是他唯一能展示真实的脆弱空间。'
+        },
+        'ZR': {
+            title: '左然 (未定事件簿)',
+            game: 'TOT',
+            scent: '理性冷静木质辛辣调',
+            type: '【冷静理性】的精英律师',
+            imageUrl: 'ZR.jpg',
+            analysis: '你匹配到的是**冷静理性的精英律师**。你渴望他用逻辑思维给你重建安全感。你的费洛蒙是**沉稳且清晰**的木质辛辣调，是**帮你找到解决问题的关键**。',
+            perfume: {
+                name: 'Hermès：大地（Terre d\'Hermès）',
+                notes: '香调：木质辛辣调 / 气味：葡萄柚、雪松、广藿香',
+                description: '描述：理性、冷静、清醒，用逻辑思维帮助你整理崩溃的思绪。'
+            },
+            recommendationReason: '【推荐简述】: 大地的理性清醒，完美契合左然的律师形象，象征着你的冷静费洛蒙能帮你找到解决问题的关键。'
+        },
+        'LJH': {
+            title: '陆景和 (未定事件簿)',
+            game: 'TOT',
+            scent: '清新治愈柑橘调',
+            type: '【阳光开朗】的青梅竹马',
+            imageUrl: 'LJH.jpg',
+            analysis: '你匹配到的是**阳光温暖的青梅竹马**。你享受他温柔可靠的陪伴。你的费洛蒙是**清新治愈**的柑橘与海洋气息，是**他最熟悉的“家”的味道**。',
+            perfume: {
+                name: 'Guerlain：蔚蓝海岸（Aqua Allegoria Mandarine Basilic）',
+                notes: '香调：清新柑橘调 / 气味：柠檬、海洋气息、柏树',
+                description: '描述：热情开朗，像小太阳一样温暖，内心藏着深刻的温柔。'
+            },
+            recommendationReason: '【推荐简述】: 蔚蓝海岸的清新治愈，对应陆景和的开朗天才形象，象征着你的治愈费洛蒙是他最熟悉的“家”的味道。'
+        },
+
+        // --- FAT 时空中的绘旅人 ---
+        'YX': {
+            title: '叶瑄 (时空中的绘旅人)',
+            game: 'FAT',
+            scent: '虚幻疏离白花调',
+            type: '【冷漠神性】的执棋者',
+            imageUrl: 'YX.jpg',
+            analysis: '你匹配到的是**冷漠淡然的执棋者**。你渴望唤醒他对人性的情感。你的费洛蒙是**轻盈虚幻**的白花与水汽，是**他无尽旅途中唯一的记忆锚点**。',
+            perfume: {
+                name: 'Serge Lutens：孤儿怨（L’Orpheline）',
+                notes: '香调：虚幻白花调 / 气味：焚香、白花、水汽',
+                description: '描述：轻盈虚幻，冷漠淡然，深处藏着对人性的情感。'
+            },
+            recommendationReason: '【推荐简述】: 孤儿怨的虚幻疏离，契合叶瑄的执棋者神性，象征着你的轻盈虚幻费洛蒙是他无尽旅途中唯一的记忆锚点。'
+        },
+        'AS': {
+            title: '艾因 (时空中的绘旅人)',
+            game: 'FAT',
+            scent: '傲娇坚韧皂感调',
+            type: '【傲娇坚韧】的领导者',
+            imageUrl: 'AS.jpg',
+            analysis: '你匹配到的是**傲娇但温柔的领导者**。你欣赏他的坚韧和自我反思。你的费洛蒙是**极致清透**的皂感与鸢尾，是他**在战斗后最需要的宁静慰藉**。',
+            perfume: {
+                name: 'Maison Margiela：浴后（Lazy Sunday Morning）',
+                notes: '香调：皂感花香调 / 气味：鸢尾、白麝香、广藿香',
+                description: '描述：极致清透，带着傲娇的皂感，是他战斗后最需要的宁静慰藉。'
+            },
+            recommendationReason: '【推荐简述】: 浴后的极致皂感，对应艾因傲娇坚韧的领导者人设，象征着你的清透皂感费洛蒙是他最需要的宁静慰藉。'
+        },
+        'SL(FAT)': {
+            title: '司岚 (时空中的绘旅人)',
+            game: 'FAT',
+            scent: '理性平静雪松调',
+            type: '【理性平静】的导师',
+            imageUrl: 'SL(FAT).jpg',
+            analysis: '你匹配到的是**理性平静的导师**。你渴望用温暖融化他内心的荒芜。你的费洛蒙是**沉静内敛**的雪松与苔藓，**给他默默付出的力量**。',
+            perfume: {
+                name: 'Byredo：超级雪松（Super Cedar）',
+                notes: '香调：沉静木质调 / 气味：雪松、苔藓、玫瑰',
+                description: '描述：理性、平静、沉静内敛，给他默默付出的力量。'
+            },
+            recommendationReason: '【推荐简述】: 超级雪松的沉静内敛，诠释司岚理性平静的导师形象，象征着你的沉静费洛蒙给他默默付出的力量。'
+        },
+        'RX': {
+            title: '罗夏 (时空中的绘旅人)',
+            game: 'FAT',
+            scent: '孤独幽默烟草调',
+            type: '【孤独幽默】的悲怆主角',
+            imageUrl: 'RX.jpg',
+            analysis: '你匹配到的是**外表随和的孤独主角**。你渴望揭开他乐观下的虚无。你的费洛蒙是**带着微苦和暖意**的烟草与皮革，**是他卸下伪装的唯一空间**。',
+            perfume: {
+                name: 'Tom Ford：烟叶香草（Tobacco Vanille）',
+                notes: '香调：暖调辛辣调 / 气味：烟草、香草、皮革',
+                description: '描述：带着微苦和暖意，是他卸下伪装的唯一空间。'
+            },
+            recommendationReason: '【推荐简述】: 烟叶香草的微苦暖意，对应罗夏孤独幽默的角色形象，象征着你的暖调费洛蒙是他卸下伪装的唯一空间。'
+        },
+        'LC(FAT)': {
+            title: '路辰 (时空中的绘旅人)',
+            game: 'FAT',
+            scent: '温和执念果香调',
+            type: '【温和执念】的伴侣',
+            imageUrl: 'LC(FAT).jpg',
+            analysis: '你匹配到的是**温和治愈下的偏执者**。你享受被他极致的爱所掌控。你的费洛蒙是**如春风般治愈**的柔和果香，**是他所有选择的决定性因素**。',
+            perfume: {
+                name: 'Diptyque：无花果（Philosykos）',
+                notes: '香调：果香调 / 气味：无花果叶、无花果、白雪松',
+                description: '描述：温和治愈下的极致偏爱，如春风般柔和，带着沉溺的执念。'
+            },
+            recommendationReason: '【推荐简述】: 无花果的柔和果香，诠释路辰温和外表下的执念与爱，象征着你的治愈果香费洛蒙是他所有选择的决定性因素。'
+        },
+
+        // --- LDL 恋与深空 (重点修正) ---
+        'SXH': {
+            title: '沈星回 (恋与深空)',
+            game: 'LDL',
+            scent: '冷酷反差奶香调',
+            type: '【冷酷反差】的同行与依赖者',
+            imageUrl: 'SXH.jpg',
+            analysis: '你匹配到的是**冷酷外表下的热情师兄**。你喜欢他的反差萌和沉稳可靠。你的费洛蒙是**温柔且治愈**的奶香与白麝香，是**他绝对的服从和信任**。',
+            perfume: {
+                name: 'Byredo：白色浪漫（Blanche）',
+                notes: '香调：奶香花香调 / 气味：茉莉、檀香、白麝香',
+                description: '描述：冷酷外表下的热情师兄，反差萌，带着奶香的沉稳可靠。'
+            },
+            recommendationReason: '【推荐简述】: 白色浪漫的奶香花调，完美捕捉沈星回冷酷反差的光猎气质，象征着你的温柔奶香费洛蒙是他绝对的服从和信任。'
+        },
+        'QY': {
+            title: '祁煜 (恋与深空)',
+            game: 'LDL',
+            scent: '活力清新花果调',
+            type: '【自信热情】的艺术家与灵感源泉',
+            imageUrl: 'QY.jpg',
+            analysis: '你匹配到的是**自信热情的艺术家**。你被他对艺术和创作的无限活力所吸引。你的费洛蒙是**清新且充满活力**的花果香，是**他所有创作的灵感源泉**。',
+            perfume: {
+                name: 'Jo Malone London：蓝风铃（Wild Bluebell）',
+                notes: '香调：清新花果调 / 气味：蓝风铃、白茶、柿子',
+                description: '描述：自信热情，对艺术和创作充满无限活力，像阳光一样明亮。'
+            },
+            recommendationReason: '【推荐简述】: 蓝风铃的清新活力，对应祁煜自信热情的艺术家形象，象征着你的活力花果费洛蒙是他所有创作的灵感源泉。'
+        },
+        'QC': {
+            title: '秦彻 (恋与深空)',
+            game: 'LDL',
+            scent: '神秘深沉焚香木质调',
+            type: '【神秘莫测】的N109品味',
+            imageUrl: 'QC.jpg',
+            analysis: '你匹配到的是**神秘莫测的品味追求者**。你对他的复杂又深沉的秘密感到兴奋和好奇。你的费洛蒙是**深沉内敛**的焚香木质调，是**他复杂秘密的唯一解药**。',
+            perfume: {
+                name: 'Comme des Garçons：焚香：京都（Incense Kyoto）',
+                notes: '香调：焚香木质调 / 气味：焚香、雪松、广藿香',
+                description: '描述：神秘莫测，追求科技的极限与力量，眼神中藏着复杂又深沉的秘密。'
+            },
+            recommendationReason: '【推荐简述】: 焚香：京都的焚香木质，完美契合秦彻神秘莫测的科技与品味追求者形象，象征着你的深沉焚香费洛蒙是他复杂秘密的唯一解药。'
+        },
+        'XIZ': {
+            title: '黎深 (恋与深空)',
+            game: 'LDL',
+            scent: '坚毅水生花香调',
+            type: '【坚毅果敢】的医生与港湾',
+            imageUrl: 'XIZ.jpg',
+            analysis: '你匹配到的是**坚毅果敢的医生**。你欣赏他的沉稳与信任。你的费洛蒙是**清冷而坚定**的水生花香调，是他的温柔港湾**。',
+            perfume: {
+                name: 'Tom Ford：雪隐白莲（White Suede）',
+                notes: '香调：水生花香调 / 气味：白莲花、海洋气息、檀香',
+                description: '描述：坚毅果敢，对外冰冷，但私下对你却是温柔和信任。'
+            },
+            recommendationReason: '【推荐简述】: 雪隐白莲的水生花调，对应黎深的坚毅果敢的医生形象，象征着你的水生费洛蒙是他绝对服从下的温柔港湾。'
+        },
+
+        // 保底项
+        'NONE_ALL': {
+            title: '独特宿命线：未知领域',
+            game: 'NONE',
+            scent: '纯粹独特复合香调',
+            type: '【独一无二】的未知恋人',
+            imageUrl: 'image_4c7498.jpg', // 使用默认图片
+            analysis: '你的选择轨迹非常独特，未被任何单一宿命锁定，说明你吸引的是一位尚未公开的、拥有纯粹独特费洛蒙的未知领域恋人。',
+            perfume: {
+                name: 'Aesop：悟（Hwyl）',
+                notes: '香调：木质辛辣调 / 气味：烟熏、苔藓、辛香料',
+                description: '描述：纯粹而独特，仿佛置身古老森林，带着烟熏感的辛辣与沉静。'
+            },
+            recommendationReason: '【推荐简述】: 悟香水复合而独特的香调，象征你难以定义的独特魅力，预示你将吸引一位拥有深邃内涵、且只为你一人而存在的“未知恋人”。'
+        }
+    };
+
+    // 香调解析的辅助数据 (略)
+    const scentArchetypes = {
+        '木质调/皮革调/馥奇调': '你的费洛蒙气场沉稳、权威，充满安全感。',
+        '东方调/辛辣调/神秘调': '你的费洛蒙气场浓郁、禁忌，充满诱惑力。',
+        '清新调/海洋调/皂感调': '你的费洛蒙气场干净、透明，充满纯粹的治愈力。',
+        '美食调/奶香调/花果调': '你的费洛蒙气场甜美、温暖，充满治愈和依赖感。'
+    };
+
+
+    function getScentAnalysis(scentName) { /* ... 保持不变 ... */
+        if (scentName.includes('木质调') || scentName.includes('皮革调') || scentName.includes('馥奇调') || scentName.includes('雪松调') || scentName.includes('科技调') || scentName.includes('暖木调') || scentName.includes('檀香调') || scentName.includes('理性冷静') || scentName.includes('深沉内敛')) {
+            return scentArchetypes['木质调/皮革调/馥奇调'];
+        } else if (scentName.includes('东方调') || scentName.includes('辛辣调') || scentName.includes('烟草调') || scentName.includes('神秘调') || scentName.includes('白花调') || scentName.includes('虚幻疏离') || scentName.includes('优雅神秘')) {
+            return scentArchetypes['东方调/辛辣调/神秘调'];
+        } else if (scentName.includes('清新调') || scentName.includes('海洋调') || scentName.includes('皂感调') || scentName.includes('柑橘调') || scentName.includes('水感调') || scentName.includes('冰山反差')) {
+            return scentArchetypes['清新调/海洋调/皂感调'];
+        } else if (scentName.includes('美食调') || scentName.includes('奶香调') || scentName.includes('花果调') || scentName.includes('果香调') || scentName.includes('治愈美食调')) {
+            return scentArchetypes['美食调/奶香调/花果调'];
+        }
+        return '你的香调非常独特，兼具多种魅力。';
+    }
+
+    // --- 步骤控制和导航逻辑 (略) ---
+    function showStep(stepIndex) {
+        const steps = document.querySelectorAll('.question-step');
+        const currentQuestionElement = document.getElementById(`q-step-${stepIndex}`);
+        steps.forEach(step => {
+            step.style.display = (parseInt(step.getAttribute('data-step')) === stepIndex) ? 'block' : 'none';
+        });
+        currentStep = stepIndex;
+        prevButton.disabled = (currentStep === 1);
+        if (currentStep === totalQuestions) {
+            nextButton.textContent = '查看最终匹配对象';
+        } else {
+            nextButton.textContent = '下一题';
+        }
+        if (currentQuestionElement) {
+            const targetOffset = currentQuestionElement.offsetTop - 50;
+            window.scrollTo({ top: targetOffset, behavior: 'auto' });
+        } else {
+            window.scrollTo({ top: 0, behavior: 'auto' });
+        }
+    }
+
+    function isCurrentStepAnswered() {
+        const qName = `q${currentStep}`;
+        return document.querySelector(`input[name="${qName}"]:checked`);
+    }
+
+    function goNext() {
+        if (!isCurrentStepAnswered()) {
+            alert('请先回答当前题目才能继续下一题哦！');
+            return;
+        }
+
+        if (currentStep < totalQuestions) {
+            showStep(currentStep + 1);
+        } else if (currentStep === totalQuestions) {
+            calculateResult();
+            testContainer.classList.add('hidden');
+            header.classList.add('hidden');
+            resultsSection.classList.remove('hidden');
+            window.scrollTo({ top: 0, behavior: 'auto' });
+        }
+    }
+
+    function goPrev() {
+        if (currentStep > 1) {
+            showStep(currentStep - 1);
+        }
+    }
+
+    /**
+     * 核心计算逻辑 - **新增游戏锁定机制**
+     */
+    function calculateResult() {
+        const scores = {};
+        let resultKey = 'NONE_ALL';
+        
+        // **1. 获取 Q13 的游戏锁定值 (Game Lock)**
+        const q13SelectedOption = document.querySelector(`input[name="q${totalQuestions}"]:checked`);
+        let gameLock = null;
+
+        if (q13SelectedOption) {
+            // Q13 的 value 直接存储了游戏的 Key (如 MLAP, LNL, TOT, FAT)
+            gameLock = q13SelectedOption.value;
+        }
+
+        // 初始化分数
+        for (const key in reports) {
+            scores[key] = 0;
+        }
+
+        // 2. 计分
+        for (let i = 1; i <= totalQuestions; i++) {
+            const qName = `q${i}`;
+            const selectedOption = document.querySelector(`input[name="${qName}"]:checked`);
+            
+            if (selectedOption) {
+                const value = selectedOption.value;
+                
+                // Q13 (i === totalQuestions) 的分数不计入角色分，它的作用是锁定游戏，
+                // 只有前面 12 题（i < totalQuestions）的选项才会计入角色分数
+                const weight = (i === totalQuestions) ? 0 : 1; 
+
+                if (value !== 'NONE_ALL' && value !== 'NONE') {
+                    if (scores.hasOwnProperty(value)) {
+                        scores[value] += weight; 
+                    }
+                }
+            }
+        }
+
+        // 3. 在锁定的游戏范围内寻找最高分
+        let absoluteMaxScore = -1;
+        let absoluteTopScorers = [];
+        
+        const possibleKeys = Object.keys(reports).filter(key => 
+            key !== 'NONE_ALL' && reports[key].game === gameLock
+        );
+
+        if (possibleKeys.length > 0) {
+            for (const key of possibleKeys) {
+                if (scores[key] > absoluteMaxScore) {
+                    absoluteMaxScore = scores[key];
+                    absoluteTopScorers = [key];
+                } else if (scores[key] === absoluteMaxScore) {
+                    absoluteTopScorers.push(key);
+                }
+            }
+        } else {
+            // 如果用户选了一个不存在的游戏，或者 Q13 没选 (理论上不可能)，则走保底
+            resultKey = 'NONE_ALL';
+        }
+
+        // 4. 匹配绝对最高分角色
+        if (absoluteMaxScore >= 0 && absoluteTopScorers.length > 0) {
+            // 在锁定的游戏范围内，随机选择最高分角色
+            const randomIndex = Math.floor(Math.random() * absoluteTopScorers.length);
+            resultKey = absoluteTopScorers[randomIndex];
+        } else {
+            // 如果所有角色的分数都是 0 (意味着前 12 题都没有选)，则在锁定的游戏内随机选择一个。
+            if (gameLock && possibleKeys.length > 0) {
+                const randomIndex = Math.floor(Math.random() * possibleKeys.length);
+                resultKey = possibleKeys[randomIndex];
+            } else {
+                 // 终极保底
+                resultKey = 'NONE_ALL';
+            }
+        }
+
+        // 将结果保存到本地存储
+        localStorage.setItem('lastResultKey', resultKey);
+        displayResult(resultKey);
+    }
+
+    /**
+     * 渲染结果页 (保持不变)
+     */
+// --- 替换整个 displayResult 函数 (大致在 517 行) ---
+/**
+ * 渲染结果页 (已优化，加入 Emoji 和颜色高亮)
+ */
+// --- 替换整个 displayResult 函数 (大致在 517 行) ---
+/**
+ * 渲染结果页 (最终版本)
+ */
+function displayResult(resultKey) {
+    const report = reports[resultKey];
+    const imagePath = report.imageUrl || '';
+
+    // 1. 设置背景 (强制图片叠加在黑色底层之上)
+    if (imagePath) {
+        // 【关键修正】：使用 background-image 属性
+        resultsSection.style.backgroundImage = `url(${imagePath})`;
+        resultsSection.style.backgroundSize = 'cover';
+        resultsSection.style.backgroundPosition = 'center top'; 
+        resultsSection.style.backgroundRepeat = 'no-repeat';
+        resultsSection.style.backgroundColor = 'transparent'; // 依赖 ::before 的纯黑
+    } else {
+        resultsSection.style.backgroundImage = 'none';
+        resultsSection.style.backgroundColor = '#000000';
+    }
+
+    resultTypeSpan.textContent = report.title;
+
+    // 构建结果内容 HTML (美化部分)
+    resultContentDiv.innerHTML = `
+        <div class="result-content-wrapper" style="position: relative; z-index: 2;">
+            <h2>✨ 命定费洛蒙匹配成功 ✨</h2>
+            <h3>【${report.type}】</h3>
+            
+            <div class="line-divider"></div>
+
+            <p>💖 你的费洛蒙法则：${report.analysis}</p>
+            <p class="scent-type" style="color: #FFEFD5;">💨 你的专属费洛蒙香调：<span style="color: #FFC0CB; font-weight: bold;">${report.scent}</span></p>
+            
+            <div class="line-divider"></div>
+            
+            <h4>💎 命定香水推荐：</h4>
+            <p class="perfume-name" style="font-weight: bold; color: #FFD700;">${report.perfume.name}</p>
+            <p class="perfume-notes">🌿 香调细节：${report.perfume.notes}</p>
+            <p class="perfume-description">📝 描述：${report.perfume.description}</p>
+
+            <div class="line-divider"></div>
+
+            <p class="recommendation-reason" style="font-weight: 500; color: #E0FFFF;">💡 推荐理由：${report.recommendationReason}</p>
+        </div>
+    `;
+
+    // 2. 显示/隐藏容器
+    testContainer.classList.add('hidden');
+    header.classList.add('hidden');
+    resultsSection.classList.remove('hidden');
+
+    // 滚动到顶部以显示结果
+    window.scrollTo({ top: 0, behavior: 'auto' });
+}
+// --- displayResult 函数替换结束 ---
+    /**
+     * 重新测试功能 (保持不变)
+     */
+    function resetTest() {
+        // 清除所有 radio 选中状态
+        document.querySelectorAll('input[type="radio"]:checked').forEach(radio => {
+            radio.checked = false;
+        });
+
+        // 清除本地存储的结果
+        localStorage.removeItem('lastResultKey');
+
+        // 隐藏结果页，显示测试页
+        resultsSection.style.backgroundImage = 'none';
+        resultsSection.classList.add('hidden');
+        header.classList.remove('hidden');
+        testContainer.classList.remove('hidden');
+
+        // 返回第一题
+        showStep(1);
+        // 强制滚动到最顶部
+        window.scrollTo({ top: 0, behavior: 'auto' });
+    }
+
+    /**
+     * 截图功能 (保持不变)
+     */
+    function saveResultAsImage() {
+        const element = document.getElementById('results-section');
+        const resultButtons = document.querySelector('.result-buttons');
+
+        // 临时修改样式以适应截图
+        element.style.paddingTop = '20px'; // 减少顶部空白
+        resultButtons.style.display = 'none';
+        element.classList.add('screenshot-mode');
+
+        // 使用 html2canvas 进行截图
+        html2canvas(element, {
+            allowTaint: true, // 允许跨域图片（如果图片路径是相对路径则无需）
+            useCORS: true,
+            backgroundColor: null, // 允许透明背景
+            scale: 2 // 提高分辨率
+        }).then(canvas => {
+            // 截图完成后，恢复原来的样式
+            element.classList.remove('screenshot-mode');
+            element.style.paddingTop = '0';
+            resultButtons.style.display = 'flex';
+
+            // 4. 创建下载链接并触发下载
+            try {
+                const imageURL = canvas.toDataURL('image/png');
+                const a = document.createElement('a');
+                a.href = imageURL;
+                a.download = `费洛蒙法则_命定对象匹配结果_${reports[localStorage.getItem('lastResultKey')].title}.png`;
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+            } catch (e) {
+                alert("抱歉，图片下载失败（可能是浏览器权限问题）。请长按当前结果页面手动截图保存。");
+            }
+        }).catch(error => {
+            // 恢复样式以防截图失败
+            element.classList.remove('screenshot-mode');
+            element.style.paddingTop = '0';
+            resultButtons.style.display = 'flex';
+            console.error('oops, something went wrong!', error);
+        });
+    }
+
+
+    // --- 初始化和事件监听器 ---
+    document.addEventListener('DOMContentLoaded', () => {
+        const lastResultKey = localStorage.getItem('lastResultKey');
+        if (lastResultKey && reports[lastResultKey]) {
+            // 如果本地有结果，直接显示结果页，解决刷新丢失问题
+            displayResult(lastResultKey);
+        } else {
+            showStep(currentStep);
+        }
+    });
+
+    nextButton.addEventListener('click', goNext);
+    prevButton.addEventListener('click', goPrev);
+
+    restartButton.addEventListener('click', resetTest);
+
+    saveImageButton.addEventListener('click', saveResultAsImage);
+
+    document.querySelectorAll('.options-group input[type="radio"]').forEach(radio => {
+        radio.addEventListener('change', () => {
+            if (currentStep < totalQuestions) {
+                // 延迟 goNext 确保 radio 状态更新，并自动跳到下一题
+                setTimeout(goNext, 100);
+            }
+        });
+    });
+</script></body>
+</html>
